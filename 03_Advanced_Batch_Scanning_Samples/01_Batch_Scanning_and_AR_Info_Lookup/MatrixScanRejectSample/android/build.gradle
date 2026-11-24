@@ -91,26 +91,23 @@ allprojects {
     }
 }
 
+// Use ccache for native builds only when it is installed.
+def ccache = System.getenv("PATH")?.split(File.pathSeparator)
+        ?.collect { new File(it, "ccache") }
+        ?.find { it.canExecute() }
+
 subprojects {
-    pluginManager.withPlugin("com.android.application") {
-        android {
-            defaultConfig {
-                externalNativeBuild {
-                    cmake {
-                        arguments "-DCMAKE_C_COMPILER_LAUNCHER=ccache",
-                                  "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
-                    }
-                }
-            }
-        }
-    }
-    pluginManager.withPlugin("com.android.library") {
-        android {
-            defaultConfig {
-                externalNativeBuild {
-                    cmake {
-                        arguments "-DCMAKE_C_COMPILER_LAUNCHER=ccache",
-                                  "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+    if (ccache != null) {
+        ["com.android.application", "com.android.library"].each { pluginId ->
+            pluginManager.withPlugin(pluginId) {
+                android {
+                    defaultConfig {
+                        externalNativeBuild {
+                            cmake {
+                                arguments "-DCMAKE_C_COMPILER_LAUNCHER=${ccache}",
+                                          "-DCMAKE_CXX_COMPILER_LAUNCHER=${ccache}"
+                            }
+                        }
                     }
                 }
             }
